@@ -4,7 +4,7 @@
 
 A dark-themed WinForms launcher for Windows 11 system commands. One click runs a diagnostic or maintenance command in its own console window — no more hunting for the right `DISM`/`SFC`/`netsh` incantation or retyping it from memory every time.
 
-> 157 commands across 9 categories, each with a plain-language description, confirmation prompts on anything state-changing, full history logging, and a 47-assertion self-test that never needs admin rights or opens the UI.
+> Version 2.7.2: 159 commands across 9 categories, each with a plain-language description, confirmation prompts on anything that changes the system, a launch history, and a built-in self-test that never needs admin rights or opens the UI.
 
 ---
 
@@ -18,6 +18,7 @@ A dark-themed WinForms launcher for Windows 11 system commands. One click runs a
 - [Command safety model](#command-safety-model)
 - [Prerequisites](#prerequisites)
 - [First run](#first-run-step-by-step)
+- [Where to put the toolbox](#where-to-put-the-toolbox)
 - [Desktop shortcut](#desktop-shortcut)
 - [Command-line parameters](#command-line-parameters)
 - [Files written by the script](#files-written-by-the-script)
@@ -29,28 +30,26 @@ A dark-themed WinForms launcher for Windows 11 system commands. One click runs a
 
 ## Overview
 
-`Toolbox-SystemCommands.ps1` is a graphical launcher (WinForms, dark theme) for the day-to-day PowerShell/cmd commands used to diagnose and maintain a Windows 11 machine — disk health, network resets, Windows Update repairs, driver checks, security posture, privacy/telemetry toggles, and more.
+`Toolbox-SystemCommands.ps1` is a graphical launcher (WinForms, dark theme) for the day-to-day PowerShell/cmd commands used to diagnose and maintain a Windows 11 machine: disk health, network resets, Windows Update repairs, driver checks, security posture, privacy/telemetry settings, and more.
 
-Each command runs in **its own console window** (`cmd.exe /k`), so you see the raw, unfiltered output exactly as if you'd typed the command yourself — the toolbox doesn't parse, capture, or reinterpret it.
+Each command runs in **its own console window** (`cmd.exe /k`), so you see the raw output. The toolbox does not capture or reinterpret it.
 
-The app **self-elevates on launch**: since most commands need administrator rights anyway, elevation happens once for the whole session, and every console window it opens afterward inherits that elevation — no repeated UAC prompts per button.
+The app **self-elevates on launch**: elevation happens once, and every console it opens inherits it. Only one instance can run at a time.
 
-A single companion file ships alongside the script and must stay in the same folder: **`Commands.psd1`**, the command catalog (157 commands).
+**`Commands.psd1`**, the command catalog, must stay in the same folder as the script. An optional **`Commands.Personnel.psd1`** in that folder adds your own commands.
 
 ---
 
 ## Folder structure: EN vs FRENCH
 
-This repository ships **two independent, self-contained versions** of the toolbox — English and French — each in its own folder, so you never end up mixing a script from one language with the catalog from the other:
+This repository has one folder per language:
 
 | Folder | Contents |
 |---|---|
-| **`Toolbox-SystemCommands-EN/`** | `Toolbox-SystemCommands.ps1` + `Commands.psd1` — fully in English: labels, descriptions, help text, and everything printed to the console |
-| **`Toolbox-SystemCommands-FRENCH/`** | The French-language script and catalog — same features, same 157 commands, entirely in French |
+| **`Toolbox-SystemCommands-EN/`** | `Toolbox-SystemCommands.ps1` + `Commands.psd1`, **version 2.7.2**, documented here |
+| **`Toolbox-SystemCommands-FRENCH/`** | `Toolbox-SystemCommands-FRENCH.ps1` + `Commands-FRENCH.psd1`, **version 2.7.2**: same commands and behavior, in French |
 
-The two are functionally identical (same catalog, same categories, same self-test count) — only the display language differs. Pick **one** folder and copy **both files it contains together**; don't mix a `.ps1` from one folder with the `Commands.psd1` from the other; the labels and text would end up in two different languages within the same interface. Both versions work equally well on an English- or French-language Windows install — this script only reads/writes the registry and WMI directly, so unlike some other scripts in the suite, nothing here is affected by Windows' own display language.
-
-If you only need one language, you can safely delete the folder you don't need.
+Copy the two files of **one** folder together; never mix a script and a catalog from different folders.
 
 ---
 
@@ -71,35 +70,37 @@ More screenshots (Disk, Windows Update, Performance, Quick security, Privacy/Tel
 
 | Feature | Detail |
 |---|---|
-| **Collapsible categories** | Click a category header to fold/unfold it — useful once the catalog grows past a couple dozen commands |
-| **Favorites** | Click the star next to any command to pin it; persisted in `Favorites.txt` across sessions; "Favorites only" filter available |
-| **Search** | `Ctrl+F` jumps straight to the search box; matches against the command's label, description, **and** help text (not just the visible button label) |
-| **Help button (`?`)** | Present on every command for layout consistency, but only active (cyan, clickable) on commands that have a `Help` field — opens a message box with a longer explanation. 93 of 157 commands currently have one |
-| **Right-click → Copy command** | Copies the real underlying command line to the clipboard, in case you'd rather run or inspect it yourself |
-| **Confirmation prompts** | Commands flagged `Confirm = $true` in the catalog ask Yes/No before launching (see [Command safety model](#command-safety-model)) |
-| **History log** | Every launch is timestamped and recorded, with the machine name, user, Windows version, and the PID of the launched process |
-| **HTML export** | One button generates a dark-themed report (visual identity shared with the rest of the maintenance suite) — grouped by day (most recent expanded, older days collapsed), with a live JavaScript filter, stat cards (total commands, active days, sensitive commands run, most-used command), and sensitive commands highlighted in orange |
-| **JSON export** | Same history data as machine-readable JSON |
+| **Collapsible categories** | Click a category header to fold or unfold it |
+| **Favorites** | Click the star next to a command. Saved by command Id in `Favorites.txt`, so renaming a button keeps the favorite. "Favorites only" filter available |
+| **Search** | `Ctrl+F` jumps to the search box, `Esc` clears it. Matches the label, description and help text |
+| **Help button (`?`)** | Cyan: opens the detailed help (96 of 159 commands). Dimmed: opens the short description |
+| **Keyboard** | `Tab` moves between buttons; the description panel follows the focus |
+| **Right-click** | **Copy command** or **View command**: the readable command or script behind the button |
+| **Confirmation prompts** | Commands that change the system ask Yes/No first (see [Command safety model](#command-safety-model)) |
+| **History** | Each launch records date and UTC offset, machine, user, Windows version, process PID and command Id |
+| **HTML export** | Dark report grouped by day, with a live filter, stat cards, and confirmed commands highlighted in orange. A User column appears when several users are present |
+| **JSON export** | The same history as machine-readable JSON. Exports are selected in Explorer, not opened with administrator rights |
+| **Folder protection reminder** | An orange line appears if the toolbox files can be changed without administrator rights (see [Where to put the toolbox](#where-to-put-the-toolbox)) |
 
 <img src="https://raw.githubusercontent.com/NephVx2/Toolbox-SystemCommands/main/screenshots-ENGLISH/08-check-telemetry-service.png" width="70%" />
 
-*The `?` button's help popup, open on "Check telemetry services" — its console output (behind) shows the 5 services it just queried, and the popup breaks down what each one does.*
+*The `?` button's help popup, open on "Check telemetry services".*
 
 ---
 
 ## Command catalog
 
-**157 commands** across **9 categories**. Full plain-language description and (for many) an extended help text are shown directly in the app — this table is a map, not a substitute for it.
+**159 commands** across **9 categories**. Full plain-language description and (for many) an extended help text are shown directly in the app — this table is a map, not a substitute for it.
 
 | Category | Count | Examples |
 |---|---|---|
 | **System integrity** | 12 | SFC /scannow, DISM CheckHealth/ScanHealth/RestoreHealth, combined CHKDSK+DISM+SFC pack, restore points |
-| **Disk** | 11 | CHKDSK (read-only and repair variants), SMART status, TRIM verification, real-time disk latency, disk error history |
-| **Network** | 18 | DNS flush, Winsock/TCP-IP reset, IP lease renewal, NextDNS test, Wi-Fi networks/speed, public IP, multi-level connectivity diagnostic, `hosts` file contents |
+| **Disk** | 11 | CHKDSK on the system drive (read-only and repair variants), SMART status, TRIM verification, real-time disk latency, disk error history |
+| **Network** | 17 | DNS flush, Winsock/TCP-IP reset, IP lease renewal, Wi-Fi networks/speed, public IP, multi-level connectivity diagnostic, `hosts` file contents |
 | **Windows Update** | 9 | Component reset, forced scan, Microsoft Store reset, update history, SoftwareDistribution cache size, pending-reboot check |
 | **Performance** | 16 | Startup apps (including scheduled-task-based ones), boot time breakdown, WinSAT score, HVCI/VBS toggles, top RAM/CPU processes, Windows Search service |
 | **Drivers / Hardware** | 12 | Devices in error state, NVIDIA GPU status, BIOS/motherboard info, installed RAM, recently installed drivers, disabled devices |
-| **Quick security** | 34 | Defender status, SMBv1 check, firewall verification, Secure Boot/TPM, BitLocker, failed logon attempts, ASR rules, UAC, Credential Guard, Controlled Folder Access, automatic IPv6 tunnels (Teredo / 6to4 / ISATAP), legacy name resolution (LLMNR / NetBIOS / mDNS), Defender in depth (exclusions, Tamper Protection) and threat history, PowerShell hardening (v2, logging), remote-access services, stored credentials and autologon — most with a read-only check and, where a safe fix exists, a matching disable command |
+| **Quick security** | 37 | Defender status, SMBv1 check, firewall verification, Secure Boot/TPM, BitLocker, failed logon attempts, ASR rules, UAC, Credential Guard, Controlled Folder Access, automatic IPv6 tunnels (Teredo / 6to4 / ISATAP), legacy name resolution (LLMNR / NetBIOS / mDNS), Defender in depth (exclusions, Tamper Protection) and threat history, PowerShell hardening (v2, logging), remote-access services, stored credentials and autologon — most with a read-only check and, where a safe fix exists, a matching disable command |
 | **Privacy / Telemetry** | 28 | Telemetry level, camera/mic/location access, Advertising ID, Windows Recall, Start menu web search & sponsored suggestions, Copilot, Delivery Optimization, WER, OneDrive sync — most as paired "check status" / "disable" commands |
 | **Miscellaneous** | 17 | Battery report, power diagnostics, DirectX report, Windows activation status, unexpected shutdown history, time sync, installed printers |
 
@@ -107,28 +108,27 @@ More screenshots (Disk, Windows Update, Performance, Quick security, Privacy/Tel
 
 ## Command safety model
 
-- **Every command has `Confirm = $true` or `$false`** in the catalog — there is no "undecided" state; the self-test enforces that this field is always present.
-- **31 commands currently require confirmation** — anything that changes system state, needs a restart, or could disrupt a running session (e.g. `Reset Winsock`, `Reset TCP/IP stack`, `CHKDSK C: /f /r (on reboot)`, `Restart PC`, `Shut down PC`, `Disable automatic IPv6 tunnels`, `Disable PowerShell 2.0`, `Disable automatic logon (Winlogon)`, most of the disable-toggles in Privacy / Telemetry).
-- A dedicated self-test assertion locks in that six specific known-sensitive commands (Winsock reset, TCP/IP stack reset, WU component reset, scheduled CHKDSK, restart, shutdown) **always** carry `Confirm = $true` — a regression there would fail `-SelfTest` immediately rather than surface as a silent, un-confirmed destructive action later.
-- **No command uses `wmic`** (removed starting Windows 11 24H2) — enforced by a dedicated self-test regression check.
-- The `Cmd` field in the catalog is **always single-quoted** in `Commands.psd1`, which structurally prevents PowerShell variable interpolation (`$_`, `$err`, etc.) from ever leaking into a command — the root cause of two early bugs (v1.4.3, v1.4.4) that this design eliminates entirely rather than patching case by case.
-- A handful of commands too complex to survive `cmd.exe`'s `-Command` reconstruction are stored as Base64 (`-EncodedCommand`, UTF-16LE) instead. Two self-test assertions decode every one of them and verify the resulting script is syntactically valid (via the real PowerShell AST parser) — so a corrupted or truncated Base64 blob is caught by `-SelfTest` instead of surfacing as a silent blank console window when someone clicks the button.
+- **Each command declares a risk level**: `ReadOnly`, `Maintenance`, `Modify` or `Disruptive`.
+- **35 commands ask for confirmation.** `Modify` and `Disruptive` commands always do, even if the catalog says otherwise. A missing or invalid `Confirm` value means "ask".
+- **Undoing a change** often returns to Windows defaults or fixed values, not necessarily to what you had before. Check the current state first, and read the `?` help.
+- **The self-test checks the catalog**: unique Ids and labels, no `wmic`, no hard-coded `C:`, every script parses and avoids syntax that Windows PowerShell 5.1 lacks, and state-changing cmdlets do not silence their errors (one declared exception for a temporary file).
+- **Scripts are stored as readable text** in the catalog and encoded only at launch.
 
 ---
 
 ## Prerequisites
 
 - Windows 10 or 11.
-- PowerShell 5.1 (built into Windows) — the script targets `#Requires -Version 5.1`, so PowerShell 7+ works too.
-- Administrator rights. The app self-elevates on launch (UAC prompt) — except `-SelfTest`, which runs without elevation and never opens the UI.
-- `Commands.psd1` **must** be present in the same folder as the script — the app shows a clear error and falls back to an empty catalog rather than crashing if it's missing or invalid.
-- If the script is digitally signed (recommended in environments using `-ExecutionPolicy AllSigned`/`RemoteSigned`): the signing certificate must be trusted on the target machine.
+- Windows PowerShell 5.1 (built into Windows).
+- Administrator rights (UAC prompt at launch). `-SelfTest` needs none.
+- `Commands.psd1` in the same folder as the script. If it is missing or invalid, the toolbox shows an error and does not start.
+- If your execution policy requires signed scripts (`AllSigned`), the signing certificate must be trusted on the machine.
 
 ---
 
 ## First run (step by step)
 
-1. Copy **both** `Toolbox-SystemCommands.ps1` **and** `Commands.psd1` — from the same language folder, see [Folder structure](#folder-structure-en-vs-french) — to the target machine, in the same folder (e.g. `C:\Scripts\Toolbox`). The script will not find its commands if `Commands.psd1` is left behind.
+1. Copy **both** `Toolbox-SystemCommands.ps1` **and** `Commands.psd1` into the same folder. See [Where to put the toolbox](#where-to-put-the-toolbox).
 
 2. Open a PowerShell terminal, then go to the folder that contains both files (adjust the path; keep the quotes if it contains spaces):
 
@@ -157,7 +157,7 @@ More screenshots (Disk, Windows Update, Performance, Quick security, Privacy/Tel
    .\Toolbox-SystemCommands.ps1 -SelfTest
    ```
 
-   Runs 47 assertions: catalog structure (every command has a label/command/description/confirm flag, no duplicate labels), known regressions (no unescaped pipes, no `wmic`, `-EncodedCommand` blocks all decode and parse cleanly), the six named sensitive commands all carry `Confirm = $true`, all required functions are defined, logging/favorites paths are valid, and the elevation check itself works. Exits with code `0` on full pass, `1` otherwise.
+   It checks the catalog, command launching, history and exports, favorites and folder permissions. Version 2.7.2 runs 89 checks on Windows (90 with a personal catalog). Exit code `0` means all passed, `1` means at least one failure. Warnings about a personal catalog do not make it fail.
 
 5. Launch the toolbox normally (accept the UAC prompt):
 
@@ -167,7 +167,7 @@ More screenshots (Disk, Windows Update, Performance, Quick security, Privacy/Tel
 
 6. Browse by category, or press `Ctrl+F` and search for what you need (e.g. "DNS", "BitLocker", "telemetry").
 
-7. Click a command. If it's flagged sensitive, confirm the Yes/No prompt. A console window opens and runs it — read its output directly there.
+7. Click a command. If it changes the system, confirm the Yes/No prompt. A console window opens and runs it — read its output directly there.
 
 8. Star (⭐) the commands you use often — they'll be quickly filterable afterward without hunting through categories.
 
@@ -175,9 +175,21 @@ More screenshots (Disk, Windows Update, Performance, Quick security, Privacy/Tel
 
 ---
 
+## Where to put the toolbox
+
+The toolbox runs as administrator. If a program without administrator rights can change the script or a catalog, its change runs as administrator at the next launch. This is the case in your Desktop or Downloads folder, even with an administrator account.
+
+- **Recommended:** **copy** the folder into `C:\Program Files`, then delete the old one and update your shortcut. Do not move it: a move keeps the old permissions.
+- Your history and favorites stay where they are.
+- Updating the script or editing a catalog then requires administrator rights.
+
+The toolbox only warns (orange line, details on click). It never changes permissions and never blocks the launch. Deny rules are not evaluated, so it may warn when not needed.
+
+---
+
 ## Desktop shortcut
 
-Launching the toolbox by right-clicking the `.ps1` file and choosing "Run with PowerShell" works, but it briefly flashes a console window and leaves it open behind the GUI. A desktop shortcut avoids both issues and gives you a normal double-click launcher — useful if you expect to use the toolbox regularly.
+A desktop shortcut gives you a double-click launcher.
 
 1. Right-click the Desktop → **New → Shortcut**.
 
@@ -186,13 +198,13 @@ Launching the toolbox by right-clicking the `.ps1` file and choosing "Run with P
    **Windows PowerShell 5.1** (built into every Windows install, always available):
 
    ```
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Scripts\Toolbox\Toolbox-SystemCommands.ps1"
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Program Files\Toolbox-SystemCommands\Toolbox-SystemCommands.ps1"
    ```
 
    **PowerShell 7+** (only if installed separately):
 
    ```
-   pwsh.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Scripts\Toolbox\Toolbox-SystemCommands.ps1"
+   pwsh.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "C:\Program Files\Toolbox-SystemCommands\Toolbox-SystemCommands.ps1"
    ```
 
    | Flag | Why |
@@ -217,87 +229,101 @@ The UAC elevation prompt still appears on launch — `-WindowStyle Hidden` only 
 
 | Parameter | Description |
 |---|---|
-| `-SelfTest` | Runs the 47-assertion internal test suite (catalog integrity, required functions, known regressions) and exits. No admin rights required, UI never opens. Exit code `0` = all passed, `1` = at least one failure. |
+| `-SelfTest` | Runs the built-in checks and exits. No admin rights, no window. Exit code `0` = all passed, `1` = at least one failure |
 
-There is no CLI flag to launch a specific command directly — the toolbox is designed around browsing and clicking, not scripted invocation.
+There is no parameter to launch a specific command.
 
 ---
 
 ## Files written by the script
 
-| File / folder | Content |
-|---|---|
-| `%USERPROFILE%\Desktop\Maintenance_Reports\ToolboxCommands\History.log` | Plain-text, append-only log of every command launched — timestamp, machine name, user, Windows version, and the PID of the launched process |
-| `%USERPROFILE%\Desktop\Maintenance_Reports\ToolboxCommands\Favorites.txt` | One favorited command label per line, loaded back on next launch |
-| `History.html` *(on demand, export button)* | Dark-themed visual history report, day-grouped and collapsible, with search and stat cards |
-| `History.json` *(on demand, export button)* | Same history data as machine-readable JSON |
+All files are in `Desktop\Maintenance_Reports\ToolboxCommands\` (the Desktop may be redirected, for example to OneDrive).
 
-The toolbox never redirects or captures the output of the commands it launches — each runs in its own interactive `cmd.exe` window, so the log records *what* was run, not its output. See [Troubleshooting](#troubleshooting) for why this is a deliberate trade-off, not an oversight.
+| File | Content |
+|---|---|
+| `History.log` | One line per launch. Lines written by older versions are still read |
+| `Favorites.txt` | One command Id per line. Favorites saved by label are converted |
+| `Errors.log` | Internal errors, created only when one occurs |
+| `History.html` | Visual report, on demand |
+| `History.json` | Same data as JSON, on demand |
+
+The log records *what* was launched, not its output. Some commands also write their own reports under `Maintenance_Reports`.
 
 ---
 
 ## Extending the catalog
 
-Adding a command means editing `Commands.psd1` directly — there's no in-app editor by design, to keep the catalog a plain-text file that's easy to diff, version, and sync across machines.
+Put your own commands in **`Commands.Personnel.psd1`** next to the script, so that an update of `Commands.psd1` does not overwrite them.
 
 ```powershell
-@{ Label   = "My new command"
-   Cmd     = 'ipconfig /all'
-   Desc    = "Shown in the fixed description panel when the command is selected."
-   Confirm = $false
-   # Help  = "Optional — only add this key if you want the '?' button active."
+@{
+    SchemaVersion = 2
+    Categories = @(
+        @{
+            Name = 'My commands'
+            Commands = @(
+                @{ Id      = 'my-ip-config'
+                   Label   = "My IP configuration"
+                   Risk    = 'ReadOnly'
+                   Confirm = $false
+                   Cmd     = 'ipconfig /all'
+                   Desc    = "Shown in the description panel." }
+            )
+        }
+    )
 }
 ```
 
-**Rules, enforced by `-SelfTest`:**
-
-- `Cmd` must **always** use single quotes, never double quotes — this is what makes variable interpolation (`$_`, `$err`...) structurally impossible, not just avoided by convention. If the text itself needs a literal single quote, double it (`''`).
-- `Desc` and `Help` use double quotes by convention — any literal `$` inside them must be escaped with a backtick (`` `$ ``), or `Import-PowerShellDataFile`'s restricted-language mode will refuse to load the *entire* catalog (a single unescaped `$` in one command's `Help` text once broke the whole toolbox this way — see the script's version history for the full incident).
-- Every command needs `Label`, `Cmd`, `Desc`, and `Confirm` — none of the four can be left out.
-- Run `-SelfTest` after any edit, before relying on the change.
+- Use `Cmd` for a native command (cmd.exe syntax, no double quotes), or `Script` for PowerShell 5.1 code in a single-quoted here-string (`@' ... '@`). Exactly one of the two.
+- `Desc` and `Help` are double-quoted: write a literal `$` as `` `$ ``.
+- Never change an `Id` once used. To rename a button, add `OldLabels = @('old text')`.
+- A label with a control character (tab, line break) is skipped and reported.
+- `SchemaVersion` must be 1 or 2.
+- Run `-SelfTest` after editing. It reports problems in your catalog as warnings.
 
 ---
 
 ## Multi-machine deployment
 
-1. **Distribute both files together**: `Toolbox-SystemCommands.ps1` and `Commands.psd1`, in the same folder — from the same language folder (see [Folder structure](#folder-structure-en-vs-french)).
-
-2. **Trust the signing certificate** if a strict execution policy is enforced (`-ExecutionPolicy AllSigned`/`RemoteSigned`).
-
-3. **Run `-SelfTest` first** on each machine — no admin rights needed, UI never opens, safe to run before deciding to proceed. A `1` exit code means something in the catalog needs attention before use.
-
-4. Because the toolbox is a **GUI launcher meant for interactive, in-person use**, it is not designed to be triggered unattended from a scheduled task the way a cleanup script would be — there's no CLI flag to launch a specific command non-interactively. Deploy it as a tool people open and click through themselves, not as a background job.
-
-5. Keep `Commands.psd1` identical across machines — that's its purpose.
+1. Copy the script and `Commands.psd1` together (plus your personal catalog if you use one), preferably under `C:\Program Files`.
+2. Trust the signing certificate if your execution policy requires it.
+3. Run `-SelfTest` on each machine.
+4. It is an interactive tool, not meant for unattended scheduled tasks.
 
 ---
 
 ## Troubleshooting
 
 <details>
-<summary><strong>A command's console window is blank or closes instantly</strong></summary>
+<summary><strong>"Already running", but no window is visible</strong></summary>
 
-This was the historical symptom of a `-EncodedCommand` decoding or syntax problem (see the "AutoPlay/AutoRun" incident in the version history). Run `-SelfTest` — the two dedicated `-EncodedCommand` assertions decode and syntax-check every encoded command in the catalog and would catch this before you ever click the button.
+Another PowerShell process still holds the toolbox, possibly one left by a version older than 2.6.5. Close your PowerShell consoles, or find the process with `Get-Process powershell, pwsh`.
 </details>
 
 <details>
-<summary><strong>Loading Commands.psd1 fails, or the whole catalog is empty</strong></summary>
+<summary><strong>The toolbox does not start</strong></summary>
 
-Almost always an unescaped `$` inside a `Desc` or `Help` field (which use double quotes, so PowerShell tries to interpolate it as a variable — `Import-PowerShellDataFile`'s restricted-language mode then refuses to load the file at all). Search the file you last edited for a literal `$` not preceded by a backtick. `-SelfTest` includes a dedicated regression check that scans every `Desc`/`Help` line for exactly this pattern.
+Read the error message: a missing or invalid `Commands.psd1` stops the launch. Run `-SelfTest` for details.
 </details>
 
 <details>
 <summary><strong>-SelfTest reports a FAIL</strong></summary>
 
-Read the assertion label — it points directly at what's wrong: a missing field on a specific command, a duplicate label, an unescaped `$`, a re-appeared `wmic` call, or a sensitive command that lost its `Confirm = $true`. Fix the catalog entry, then re-run `-SelfTest`.
+The check name and its detail point to the command or file concerned. Fix it, then run `-SelfTest` again.
 </details>
 
 <details>
-<summary><strong>The history report doesn't show what a command actually printed</strong></summary>
+<summary><strong>A command is missing, or a catalog warning appears at startup</strong></summary>
 
-By design — each command launches in its own interactive `cmd.exe` window (`Start-Process`, no output redirection), so `History.log` records the command that was run, not its output. Capturing real output would mean redirecting every one of the 157 commands into a log file, which would also make several of them (the ones intentionally left interactive/open, like live network monitors) behave differently than intended — a larger architectural change, not the current design.
+The message names the rejected entry and the reason (duplicate Id, both `Cmd` and `Script`, control character in the label...).
+</details>
+
+<details>
+<summary><strong>The history does not show what a command printed</strong></summary>
+
+By design: each command runs in its own console and its output is not captured.
 </details>
 
 ---
 
-<sub>Toolbox-SystemCommands — WinForms launcher, per-command confirmation on anything state-changing, full history logging, 47-assertion self-test.</sub>
+<sub>Toolbox-SystemCommands 2.7.2: WinForms launcher with confirmation on system changes, launch history and built-in self-test.</sub>
